@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}Prediction Result · Brain Tumor Detector{% endblock %}
+
+{% block content %}
+  <section class="card result-card">
+    <header class="result-header">
+      <div>
+        <p class="result-eyebrow">Tumor likelihood: <span>{{ 'Detected' if result.has_tumor else 'Not detected' }}</span></p>
+        <h2>{{ result.stage_label if result.has_tumor else 'No tumor detected' }}</h2>
+        <p class="confidence">
+          {% if result.has_tumor %}
+            Confidence {{ '{:.0f}'.format(result.confidence * 100) }}%
+          {% else %}
+            Tumor signal {{ '{:.0f}'.format(result.confidence * 100) }}%
+          {% endif %}
+        </p>
+      </div>
+      <a class="button ghost" href="{{ url_for('main.dashboard') }}">Analyze another image</a>
+    </header>
+
+    <div class="result-body">
+      <div class="result-image">
+        <img src="{{ url_for('main.uploaded_file', filename=filename) }}" alt="Uploaded scan" />
+      </div>
+      <div class="result-details">
+        <p class="warning">This classifier is a demo and not a medical device.</p>
+        <div class="stage-bars">
+          {% for stage in result.stage_scores %}
+            <div class="stage-line {% if result.has_tumor and stage.value > 0 %}{% if stage.code == result.stage_code %}active{% else %}passive{% endif %}{% elif not result.has_tumor %}inactive{% endif %}">
+              <div class="stage-label">{{ stage.label }}</div>
+              <div class="progress-bar">
+                <div class="progress-fill" style="--progress: {{ (stage.value * 100)|round(1) }}"></div>
+              </div>
+              <div class="stage-value">{{ '{:.1f}'.format(stage.value * 100) }}%</div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </section>
+{% endblock %}
+

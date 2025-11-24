@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block title %}Login · Brain Tumor Detector{% endblock %}
+
+{% block content %}
+  <section class="card">
+    <h2>Login</h2>
+    <form method="post" class="form">
+      <label for="username">Username</label>
+      <input id="username" name="username" type="text" required />
+
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" required />
+
+      <button type="submit">Login</button>
+    </form>
+    <p class="auth-switch">Need an account? <a href="{{ url_for('auth.register') }}">Register here</a>.</p>
+  </section>
+{% endblock %}
+
+
+
+
+
+

@@ -58,7 +58,3 @@ Remove-Item -Force -Path .\instance\app.db
 The schema will be recreated automatically on the next run.
 
 
-
-
-
-
