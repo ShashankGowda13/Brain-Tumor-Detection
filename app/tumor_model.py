@@ -108,20 +108,20 @@ class TumorStagePredictor:
         has_tumor = tumor_signal >= 0.46 and hotspot_strength >= 0.18 and contrast_norm >= 0.22
 
         if has_tumor:
-            stage_scores = [
-                StageBreakdown(code=code, label=label, value=float(weight))
-                for (code, label), weight in zip(STAGE_INFO, weights)
-            ]
             top_index = int(np.argmax(weights))
             top_code, top_label = STAGE_INFO[top_index]
+            stage_scores = [
+                StageBreakdown(
+                    code=top_code,
+                    label=top_label,
+                    value=float(weights[top_index]),
+                )
+            ]
             stage_code: StageCode | str = top_code
             stage_label = top_label
-            confidence = tumor_signal
+            confidence = float(weights[top_index])
         else:
-            stage_scores = [
-                StageBreakdown(code=code, label=label, value=float(weight * tumor_signal))
-                for (code, label), weight in zip(STAGE_INFO, weights)
-            ]
+            stage_scores = []
             stage_code = "No Tumor"
             stage_label = "No tumor detected"
             confidence = tumor_signal

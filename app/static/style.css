@@ -365,6 +365,40 @@ body {
   gap: 1rem;
 }
 
+.stage-panel {
+  display: flex;
+  justify-content: center;
+  margin-top: 1rem;
+}
+
+.stage-bars-center {
+  width: min(420px, 100%);
+  justify-items: center;
+  text-align: center;
+}
+
+.stage-bars-center .stage-line {
+  grid-template-columns: 1fr;
+  text-align: center;
+}
+
+.stage-bars-center .stage-label,
+.stage-bars-center .stage-value {
+  justify-self: center;
+}
+
+.stage-bars-center .progress-bar {
+  width: 100%;
+  max-width: 320px;
+  margin-inline: auto;
+}
+
+.stage-empty {
+  margin: 0;
+  color: #dbe3ff;
+  font-weight: 500;
+}
+
 .stage-line {
   display: grid;
   grid-template-columns: auto 1fr auto;

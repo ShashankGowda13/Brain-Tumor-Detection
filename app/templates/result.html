@@ -25,9 +25,18 @@
       </div>
       <div class="result-details">
         <p class="warning">This classifier is a demo and not a medical device.</p>
-        <div class="stage-bars">
-          {% for stage in result.stage_scores %}
-            <div class="stage-line {% if result.has_tumor and stage.value > 0 %}{% if stage.code == result.stage_code %}active{% else %}passive{% endif %}{% elif not result.has_tumor %}inactive{% endif %}">
+      </div>
+    </div>
+    <div class="stage-panel">
+      <div class="stage-bars stage-bars-center">
+        {% if result.has_tumor %}
+          {% set stages_to_show = result.stage_scores | selectattr('code', 'equalto', result.stage_code) | list %}
+        {% else %}
+          {% set stages_to_show = result.stage_scores %}
+        {% endif %}
+        {% if stages_to_show %}
+          {% for stage in stages_to_show %}
+            <div class="stage-line {% if result.has_tumor %}active{% else %}inactive{% endif %}">
               <div class="stage-label">{{ stage.label }}</div>
               <div class="progress-bar">
                 <div class="progress-fill" style="--progress: {{ (stage.value * 100)|round(1) }}"></div>
@@ -35,7 +44,9 @@
               <div class="stage-value">{{ '{:.1f}'.format(stage.value * 100) }}%</div>
             </div>
           {% endfor %}
-        </div>
+        {% else %}
+          <p class="stage-empty">No tumor detected — stage analysis skipped.</p>
+        {% endif %}
       </div>
     </div>
   </section>
