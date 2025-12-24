@@ -21,7 +21,13 @@
 
     <div class="result-body">
       <div class="result-image">
-        <img src="{{ url_for('main.uploaded_file', filename=filename) }}" alt="Uploaded scan" />
+        {% if image_data_uri %}
+          <img src="{{ image_data_uri }}" alt="Uploaded scan" />
+        {% elif not is_serverless %}
+          <img src="{{ url_for('main.uploaded_file', filename=filename) }}" alt="Uploaded scan" />
+        {% else %}
+          <p>Image preview not available</p>
+        {% endif %}
       </div>
       <div class="result-details">
         <p class="warning">This classifier is a demo and not a medical device.</p>

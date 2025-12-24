@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import base64
 import os
+import tempfile
 from datetime import datetime
+from io import BytesIO
 from pathlib import Path
 
 from flask import (
@@ -11,7 +14,7 @@ from flask import (
     redirect,
     render_template,
     request,
-    send_from_directory,
+    send_file,
     url_for,
 )
 from flask_login import login_required
@@ -53,18 +56,45 @@ def predict():
         return redirect(url_for("main.dashboard"))
 
     filename = f"{datetime.utcnow().strftime('%Y%m%d%H%M%S%f')}_{secure_filename(file.filename)}"
-    upload_dir = Path(current_app.instance_path) / "uploads"
-    upload_dir.mkdir(parents=True, exist_ok=True)
-    saved_path = upload_dir / filename
-    file.save(saved_path)
+    
+    # For Vercel/serverless: use temporary file that will be cleaned up
+    # Check if we're in a serverless environment (Vercel)
+    instance_path = getattr(current_app, 'instance_path', None)
+    is_serverless = os.environ.get("VERCEL") == "1" or instance_path is None or not os.path.exists(instance_path)
+    
+    # Read file content for base64 encoding (for display in result page)
+    file.seek(0)
+    file_content = file.read()
+    file.seek(0)  # Reset for saving
+    
+    # Encode image as base64 for inline display (works in serverless)
+    image_base64 = base64.b64encode(file_content).decode('utf-8')
+    image_data_uri = f"data:image/{file_ext[1:] if file_ext else 'jpeg'};base64,{image_base64}"
+    
+    if is_serverless:
+        # Use temporary file for serverless environments
+        with tempfile.NamedTemporaryFile(delete=False, suffix=file_ext) as tmp_file:
+            file.save(tmp_file.name)
+            saved_path = Path(tmp_file.name)
+    else:
+        # Local development: save to instance/uploads
+        upload_dir = Path(current_app.instance_path) / "uploads"
+        upload_dir.mkdir(parents=True, exist_ok=True)
+        saved_path = upload_dir / filename
+        file.save(saved_path)
 
     try:
         result = predictor.predict_from_path(saved_path)
+        
+        # For serverless, clean up temp file after prediction
+        if is_serverless:
+            saved_path.unlink(missing_ok=True)
     except InvalidMRIImageError as exc:
         saved_path.unlink(missing_ok=True)
         flash(str(exc), "error")
         return redirect(url_for("main.dashboard"))
     except Exception as exc:  # pragma: no cover - display-friendly error
+        saved_path.unlink(missing_ok=True)
         flash(f"Failed to analyze image: {exc}", "error")
         return redirect(url_for("main.dashboard"))
 
@@ -72,13 +102,25 @@ def predict():
         "result.html",
         filename=filename,
         result=result,
+        image_data_uri=image_data_uri,
+        is_serverless=is_serverless,
     )
 
 
 @main_bp.route("/uploads/<path:filename>")
 @login_required
 def uploaded_file(filename: str):
-    upload_dir = Path(current_app.instance_path) / "uploads"
+    # For serverless environments, uploaded files are not persisted
+    # This route is kept for compatibility but won't work in serverless
+    instance_path = getattr(current_app, 'instance_path', None)
+    is_serverless = os.environ.get("VERCEL") == "1" or instance_path is None or not os.path.exists(instance_path)
+    
+    if is_serverless:
+        flash("File preview not available in serverless environment.", "info")
+        return redirect(url_for("main.dashboard"))
+    
+    upload_dir = Path(instance_path) / "uploads"
+    from flask import send_from_directory
     return send_from_directory(upload_dir, filename)
 
 
